@@ -148,6 +148,53 @@ async def tts(req: Annotated[ServeTTSRequest, Body(exclusive=True)]):
     """
     Generate speech from text using TTS model.
     """
+    return await _run_tts(req)
+
+
+@routes.http.get("/v1/tts")
+async def tts_get(
+    text: str,
+    reference_id: str | None = None,
+    chunk_length: int = 200,
+    format: str = "wav",
+    latency: str = "normal",
+    seed: int | None = None,
+    use_memory_cache: str = "off",
+    normalize: bool = True,
+    max_new_tokens: int = 1024,
+    top_p: float = 0.8,
+    repetition_penalty: float = 1.1,
+    temperature: float = 0.8,
+):
+    """
+    Generate streaming speech from text using GET query parameters.
+    """
+    try:
+        req = ServeTTSRequest(
+            text=text,
+            chunk_length=chunk_length,
+            format=format,
+            latency=latency,
+            reference_id=reference_id,
+            seed=seed,
+            use_memory_cache=use_memory_cache,
+            normalize=normalize,
+            streaming=True,
+            max_new_tokens=max_new_tokens,
+            top_p=top_p,
+            repetition_penalty=repetition_penalty,
+            temperature=temperature,
+        )
+    except Exception as e:
+        raise HTTPException(HTTPStatus.BAD_REQUEST, content=f"Invalid query params: {e}")
+
+    return await _run_tts(req)
+
+
+async def _run_tts(req: ServeTTSRequest):
+    """
+    Shared TTS execution path for both POST and GET endpoints.
+    """
     try:
         # Get the model from the app
         app_state = request.app.state
