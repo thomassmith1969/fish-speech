@@ -153,39 +153,33 @@ class TTS(HttpView):
         return await _run_tts(req)
 
     @classmethod
-    async def get(
-        cls,
-        text: str,
-        reference_id: str | None = None,
-        chunk_length: int = 200,
-        format: str = "wav",
-        latency: str = "normal",
-        seed: int | None = None,
-        use_memory_cache: str = "off",
-        normalize: bool = True,
-        max_new_tokens: int = 1024,
-        top_p: float = 0.8,
-        repetition_penalty: float = 1.1,
-        temperature: float = 0.8,
-    ):
+    async def get(cls):
         """
         Generate streaming speech from text using GET query parameters.
         """
         try:
+            query_params = request.query_params
             req = ServeTTSRequest(
-                text=text,
-                chunk_length=chunk_length,
-                format=format,
-                latency=latency,
-                reference_id=reference_id,
-                seed=seed,
-                use_memory_cache=use_memory_cache,
-                normalize=normalize,
+                text=query_params["text"],
+                chunk_length=int(query_params.get("chunk_length", 200)),
+                format=query_params.get("format", "wav"),
+                latency=query_params.get("latency", "normal"),
+                reference_id=query_params.get("reference_id"),
+                seed=(
+                    int(query_params["seed"])
+                    if query_params.get("seed") is not None
+                    else None
+                ),
+                use_memory_cache=query_params.get("use_memory_cache", "off"),
+                normalize=query_params.get("normalize", "true").lower()
+                not in {"0", "false", "no"},
                 streaming=True,
-                max_new_tokens=max_new_tokens,
-                top_p=top_p,
-                repetition_penalty=repetition_penalty,
-                temperature=temperature,
+                max_new_tokens=int(query_params.get("max_new_tokens", 1024)),
+                top_p=float(query_params.get("top_p", 0.8)),
+                repetition_penalty=float(
+                    query_params.get("repetition_penalty", 1.1)
+                ),
+                temperature=float(query_params.get("temperature", 0.8)),
             )
         except Exception as e:
             raise HTTPException(
